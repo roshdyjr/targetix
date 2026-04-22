@@ -2,9 +2,10 @@ import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 
 const navLinks = [
-  { href: '#how-it-works', label: 'كيف يعمل' },
-  { href: '#platform-modules', label: 'وحدات المنصة' },
-  { href: '#faq', label: 'الأسئلة الشائعة' },
+  { href: '/insects', label: 'مكتبة الحشرات' },
+  { href: '/#how-it-works', label: 'كيف يعمل' },
+  { href: '/#platform-modules', label: 'وحدات المنصة' },
+  { href: '/dashboard/reports', label: 'التقارير' },
 ]
 
 export function Navbar() {
@@ -60,7 +61,7 @@ export function Navbar() {
             </div>
 
             <Button asChild size="sm" className="hidden sm:inline-flex">
-              <Link href="/dashboard/reports">استعراض التقارير</Link>
+              <Link href="/insects">ابدأ الآن</Link>
             </Button>
           </div>
         </div>

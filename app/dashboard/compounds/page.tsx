@@ -4,18 +4,27 @@ import { DashboardNav } from '@/components/dashboard-nav'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { mockCompounds } from '@/lib/mock-data'
+import { getAllCompounds, getProteinById } from '@/data'
 import { useState } from 'react'
 import Link from 'next/link'
+
+const compounds = getAllCompounds()
+
+const toxicityOrder = {
+  'منخفض جداً': 0,
+  منخفض: 1,
+  متوسط: 2,
+  مرتفع: 3,
+} as const
 
 export default function CompoundsPage() {
   const [sortBy, setSortBy] = useState<'effectiveness' | 'binding' | 'toxicity'>('effectiveness')
   const [selectedCompounds, setSelectedCompounds] = useState<string[]>([])
 
-  const sortedCompounds = [...mockCompounds].sort((a, b) => {
+  const sortedCompounds = [...compounds].sort((a, b) => {
     if (sortBy === 'effectiveness') return b.effectiveness - a.effectiveness
     if (sortBy === 'binding') return b.bindingScore - a.bindingScore
-    return a.toxicity.localeCompare(b.toxicity, 'ar')
+    return toxicityOrder[a.toxicity] - toxicityOrder[b.toxicity]
   })
 
   const toggleSelect = (id: string) => {
@@ -45,7 +54,7 @@ export default function CompoundsPage() {
           <Card>
             <CardContent className="p-6">
               <p className="text-sm text-muted-foreground mb-1">إجمالي المركبات</p>
-              <p className="text-3xl font-bold">{mockCompounds.length}</p>
+              <p className="text-3xl font-bold">{compounds.length}</p>
             </CardContent>
           </Card>
           <Card>
@@ -58,7 +67,7 @@ export default function CompoundsPage() {
             <CardContent className="p-6">
               <p className="text-sm text-muted-foreground mb-1">متوسط الفعالية</p>
               <p className="text-3xl font-bold">
-                {Math.round(mockCompounds.reduce((acc, c) => acc + c.effectiveness, 0) / mockCompounds.length)}%
+                {Math.round(compounds.reduce((acc, c) => acc + c.effectiveness, 0) / compounds.length)}%
               </p>
             </CardContent>
           </Card>
@@ -66,7 +75,7 @@ export default function CompoundsPage() {
             <CardContent className="p-6">
               <p className="text-sm text-muted-foreground mb-1">متوسط الارتباط</p>
               <p className="text-3xl font-bold">
-                {(mockCompounds.reduce((acc, c) => acc + c.bindingScore, 0) / mockCompounds.length).toFixed(1)}
+                {(compounds.reduce((acc, c) => acc + c.bindingScore, 0) / compounds.length).toFixed(1)}
               </p>
             </CardContent>
           </Card>
@@ -74,7 +83,7 @@ export default function CompoundsPage() {
             <CardContent className="p-6">
               <p className="text-sm text-muted-foreground mb-1">منخفض السمية</p>
               <p className="text-3xl font-bold text-success">
-                {mockCompounds.filter((c) => c.toxicity.includes('منخفض')).length}
+                {compounds.filter((c) => c.toxicity.includes('منخفض')).length}
               </p>
             </CardContent>
           </Card>
@@ -137,6 +146,11 @@ export default function CompoundsPage() {
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
           {sortedCompounds.map((compound) => {
             const isSelected = selectedCompounds.includes(compound.id)
+            const targetNames = compound.targetProteinIds
+              .map((proteinId) => getProteinById(proteinId)?.name)
+              .filter(Boolean)
+              .slice(0, 2)
+              .join('، ')
 
             return (
               <Card
@@ -177,7 +191,7 @@ export default function CompoundsPage() {
                     </div>
                     <div className="h-2 bg-muted rounded-full overflow-hidden">
                       <div
-                        className="h-full bg-gradient-to-l from-primary to-secondary"
+                        className="h-full bg-linear-to-l from-primary to-secondary"
                         style={{ width: `${compound.effectiveness}%` }}
                       />
                     </div>
@@ -191,7 +205,7 @@ export default function CompoundsPage() {
                     </div>
                     <div className="h-2 bg-muted rounded-full overflow-hidden">
                       <div
-                        className="h-full bg-gradient-to-l from-chart-2 to-chart-3"
+                        className="h-full bg-linear-to-l from-chart-2 to-chart-3"
                         style={{ width: `${(compound.bindingScore / 10) * 100}%` }}
                       />
                     </div>
@@ -206,6 +220,10 @@ export default function CompoundsPage() {
                     <div className="flex items-center justify-between">
                       <span className="text-xs text-muted-foreground">التكلفة المقدرة</span>
                       <span className="text-sm font-semibold">{compound.estimatedCost}</span>
+                    </div>
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="text-xs text-muted-foreground">أبرز الأهداف</span>
+                      <span className="text-sm font-semibold text-right">{targetNames || 'استهداف متعدد'}</span>
                     </div>
                     <div>
                       <p className="text-xs text-muted-foreground mb-1">التركيب الكيميائي</p>
@@ -222,8 +240,8 @@ export default function CompoundsPage() {
 
                   {/* Actions */}
                   <div className="flex gap-2 pt-2">
-                    <Button variant="outline" size="sm" className="flex-1">
-                      محاكاة الالتحام
+                    <Button asChild variant="outline" size="sm" className="flex-1">
+                      <Link href={`/compounds/${compound.id}#docking`}>محاكاة الالتحام</Link>
                     </Button>
                     <Button
                       size="sm"
@@ -247,7 +265,7 @@ export default function CompoundsPage() {
             {sortedCompounds
               .filter((c) => c.effectiveness >= 90)
               .map((compound, index) => (
-                <Card key={compound.id} className="bg-gradient-to-br from-primary/10 to-secondary/10 border-primary/30">
+                <Card key={compound.id} className="bg-linear-to-br from-primary/10 to-secondary/10 border-primary/30">
                   <CardContent className="p-6 text-center">
                     <div className="text-5xl font-bold text-primary mb-2">#{index + 1}</div>
                     <h3 className="text-xl font-bold mb-1">{compound.name}</h3>
@@ -263,6 +281,15 @@ export default function CompoundsPage() {
                         <p className="text-2xl font-bold">{compound.bindingScore}</p>
                       </div>
                     </div>
+                    <p className="mt-4 text-sm text-muted-foreground">
+                      {compound.targetProteinIds
+                        .map((proteinId) => getProteinById(proteinId)?.name)
+                        .filter(Boolean)
+                        .join('، ')}
+                    </p>
+                    <Button asChild size="sm" variant="outline" className="mt-4 w-full">
+                      <Link href={`/compounds/${compound.id}`}>صفحة المركب</Link>
+                    </Button>
                   </CardContent>
                 </Card>
               ))}

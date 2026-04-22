@@ -1,12 +1,14 @@
 import { Badge } from '@/components/ui/badge'
+import { goldenTargetTheme } from '@/lib/golden-target-theme'
+import type { SafetyStatus } from '@/types/models'
 
 interface SafetyBadgeProps {
-  status: 'safe' | 'danger' | 'warning' | 'recommended'
+  status: SafetyStatus
   className?: string
 }
 
 export function SafetyBadge({ status, className }: SafetyBadgeProps) {
-  const variants = {
+  const variants: Record<SafetyStatus, { text: string; className: string }> = {
     safe: {
       text: 'آمن',
       className: 'bg-success/20 text-success border-success/30',
@@ -22,6 +24,10 @@ export function SafetyBadge({ status, className }: SafetyBadgeProps) {
     recommended: {
       text: 'موصى به',
       className: 'bg-primary/20 text-primary border-primary/30',
+    },
+    golden: {
+      text: 'الهدف الذهبي',
+      className: goldenTargetTheme.badge,
     },
   }
 

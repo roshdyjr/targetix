@@ -1,16 +1,29 @@
 'use client'
 
+import Link from 'next/link'
 import { DashboardNav } from '@/components/dashboard-nav'
+import { GoldenTargetCard } from '@/components/golden-target-card'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { SafetyBadge } from '@/components/safety-badge'
 import { Badge } from '@/components/ui/badge'
-import { mockProteins, mockCompounds } from '@/lib/mock-data'
+import { getAllCompounds, getAllProteins, getCompoundsForProtein } from '@/data'
+import { rankProteins } from '@/lib/scoring'
+
+const rankedProteins = rankProteins(getAllProteins())
+const selectedProtein = rankedProteins[0]
+const selectedCompounds = getCompoundsForProtein(selectedProtein.id)
+  .sort((left, right) => right.effectiveness - left.effectiveness)
+  .slice(0, 3)
+const allCompounds = getAllCompounds()
+const primaryCompound = selectedCompounds[0]
+
+function getToxicityColor(toxicity: string) {
+  if (toxicity === 'منخفض جداً') return 'bg-success/20 text-success border-success/30'
+  if (toxicity === 'منخفض') return 'bg-primary/20 text-primary border-primary/30'
+  return 'bg-warning/20 text-warning border-warning/30'
+}
 
 export default function ReportsPage() {
-  const selectedProtein = mockProteins[0]
-  const selectedCompounds = mockCompounds.slice(0, 3)
-
   const handleExportPDF = () => {
     alert('سيتم تصدير التقرير إلى PDF - هذه واجهة تجريبية')
   }
@@ -57,7 +70,7 @@ export default function ReportsPage() {
         </div>
 
         {/* Report Summary */}
-        <Card className="mb-8 bg-gradient-to-l from-primary/10 to-secondary/10 border-primary/30">
+        <Card className="mb-8 bg-linear-to-l from-primary/10 to-secondary/10 border-primary/30">
           <CardHeader>
             <CardTitle className="text-2xl">ملخص التقرير</CardTitle>
           </CardHeader>
@@ -69,11 +82,11 @@ export default function ReportsPage() {
               </div>
               <div className="bg-card/50 rounded-lg p-4 border border-border/50">
                 <p className="text-sm text-muted-foreground mb-1">البروتينات المحللة</p>
-                <p className="text-lg font-bold">{mockProteins.length}</p>
+                <p className="text-lg font-bold">{rankedProteins.length}</p>
               </div>
               <div className="bg-card/50 rounded-lg p-4 border border-border/50">
                 <p className="text-sm text-muted-foreground mb-1">المركبات المقترحة</p>
-                <p className="text-lg font-bold">{mockCompounds.length}</p>
+                <p className="text-lg font-bold">{allCompounds.length}</p>
               </div>
               <div className="bg-card/50 rounded-lg p-4 border border-border/50">
                 <p className="text-sm text-muted-foreground mb-1">معدل النجاح</p>
@@ -94,69 +107,11 @@ export default function ReportsPage() {
         {/* Selected Target Protein */}
         <div className="mb-8">
           <h2 className="text-2xl font-bold mb-4">الهدف البروتيني المختار</h2>
-          <Card>
-            <CardHeader>
-              <div className="flex items-start justify-between">
-                <div>
-                  <CardTitle className="text-xl mb-1">{selectedProtein.name}</CardTitle>
-                  <p className="text-sm text-muted-foreground">{selectedProtein.nameEn}</p>
-                </div>
-                <SafetyBadge status={selectedProtein.status} />
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div>
-                  <p className="text-xs text-muted-foreground mb-1">المعرّف</p>
-                  <p className="font-mono">{selectedProtein.id}</p>
-                </div>
-                <div>
-                  <p className="text-xs text-muted-foreground mb-1">المصدر</p>
-                  <p className="font-semibold">{selectedProtein.source}</p>
-                </div>
-                <div>
-                  <p className="text-xs text-muted-foreground mb-1">الوزن الجزيئي</p>
-                  <p className="font-semibold">{selectedProtein.molecularWeight} kDa</p>
-                </div>
-                <div>
-                  <p className="text-xs text-muted-foreground mb-1">الطول</p>
-                  <p className="font-semibold">{selectedProtein.length} AA</p>
-                </div>
-              </div>
-
-              <div>
-                <p className="text-sm text-muted-foreground mb-2">الوظيفة البيولوجية</p>
-                <p className="leading-relaxed">{selectedProtein.function}</p>
-              </div>
-
-              <div className="grid md:grid-cols-2 gap-6">
-                <div>
-                  <p className="text-sm text-muted-foreground mb-2">التشابه مع البروتينات البشرية</p>
-                  <div className="flex items-center gap-3">
-                    <div className="flex-1 h-3 bg-muted rounded-full overflow-hidden">
-                      <div
-                        className="h-full bg-gradient-to-l from-primary to-secondary"
-                        style={{ width: `${selectedProtein.humanSimilarity}%` }}
-                      />
-                    </div>
-                    <span className="text-xl font-bold">{selectedProtein.humanSimilarity}%</span>
-                  </div>
-                </div>
-                <div>
-                  <p className="text-sm text-muted-foreground mb-2">درجة الأمان</p>
-                  <div className="flex items-center gap-3">
-                    <div className="flex-1 h-3 bg-muted rounded-full overflow-hidden">
-                      <div
-                        className="h-full bg-gradient-to-l from-success to-secondary"
-                        style={{ width: `${selectedProtein.safetyScore}%` }}
-                      />
-                    </div>
-                    <span className="text-xl font-bold text-success">{selectedProtein.safetyScore}%</span>
-                  </div>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+          <GoldenTargetCard
+            protein={selectedProtein}
+            compoundCount={selectedCompounds.length}
+            compoundHref={primaryCompound ? `/compounds/${primaryCompound.id}` : '/dashboard/compounds'}
+          />
         </div>
 
         {/* Recommended Compounds */}
@@ -186,7 +141,7 @@ export default function ReportsPage() {
                     </div>
                     <div className="h-2 bg-muted rounded-full overflow-hidden">
                       <div
-                        className="h-full bg-gradient-to-l from-primary to-secondary"
+                        className="h-full bg-linear-to-l from-primary to-secondary"
                         style={{ width: `${compound.effectiveness}%` }}
                       />
                     </div>
@@ -199,7 +154,7 @@ export default function ReportsPage() {
                     </div>
                     <div className="h-2 bg-muted rounded-full overflow-hidden">
                       <div
-                        className="h-full bg-gradient-to-l from-chart-2 to-chart-3"
+                        className="h-full bg-linear-to-l from-chart-2 to-chart-3"
                         style={{ width: `${(compound.bindingScore / 10) * 100}%` }}
                       />
                     </div>
@@ -208,7 +163,7 @@ export default function ReportsPage() {
                   <div className="space-y-2 pt-2 border-t">
                     <div className="flex items-center justify-between">
                       <span className="text-xs text-muted-foreground">مستوى السمية</span>
-                      <Badge className="bg-success/20 text-success border-success/30">{compound.toxicity}</Badge>
+                        <Badge className={getToxicityColor(compound.toxicity)}>{compound.toxicity}</Badge>
                     </div>
                     <div className="flex items-center justify-between">
                       <span className="text-xs text-muted-foreground">التكلفة المقدرة</span>
@@ -219,6 +174,11 @@ export default function ReportsPage() {
                       <p className="text-sm font-mono bg-muted/30 px-2 py-1 rounded" dir="ltr">
                         {compound.structure}
                       </p>
+                    </div>
+                    <div className="pt-2">
+                      <Button asChild size="sm" variant="outline" className="w-full">
+                        <Link href={`/compounds/${compound.id}`}>صفحة المركب</Link>
+                      </Button>
                     </div>
                   </div>
                 </CardContent>
@@ -242,14 +202,15 @@ export default function ReportsPage() {
                 <li className="flex items-start gap-2">
                   <span className="text-success mt-1">✓</span>
                   <span className="leading-relaxed">
-                    تم تحديد بروتين هدف آمن للغاية مع تشابه منخفض ({selectedProtein.humanSimilarity}%) مع البروتينات
-                    البشرية
+                    تم تحديد بروتين هدف مرتفع الترتيب بدرجة {selectedProtein.rankingScore} مع تشابه بشري منخفض
+                    نسبياً ({selectedProtein.humanSimilarity}%)
                   </span>
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="text-success mt-1">✓</span>
                   <span className="leading-relaxed">
-                    تم اقتراح {selectedCompounds.length} مركبات مثبطة ذات فعالية عالية (أكثر من 85%)
+                    تم اقتراح {selectedCompounds.length} مركبات مثبطة مرتبطة مباشرة بهذا البروتين ومرشحة للعرض
+                    التجريبي
                   </span>
                 </li>
                 <li className="flex items-start gap-2">
@@ -259,7 +220,7 @@ export default function ReportsPage() {
                 <li className="flex items-start gap-2">
                   <span className="text-success mt-1">✓</span>
                   <span className="leading-relaxed">
-                    درجة أمان الهدف البروتيني عالية جداً ({selectedProtein.safetyScore}%)
+                    درجة الانتقائية والفعالية تدعمان هذا البروتين كمرشح أول في التقرير الحالي
                   </span>
                 </li>
               </ul>
@@ -274,19 +235,19 @@ export default function ReportsPage() {
                 <li className="flex items-start gap-2">
                   <span className="text-primary mt-1">→</span>
                   <span className="leading-relaxed">
-                    يُوصى بإجراء اختبارات معملية لتأكيد فعالية المركب {selectedCompounds[0].name}
+                    يُوصى بإجراء اختبارات معملية لتأكيد فعالية المركب {selectedCompounds[0]?.name ?? 'الأعلى ترتيباً'}
                   </span>
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="text-primary mt-1">→</span>
                   <span className="leading-relaxed">
-                    إجراء دراسات إضافية للتأكد من الانتقائية في البيئة الحيوية الفعلية
+                    مراجعة الهدف داخل صفحة الحشرة الأم للتأكد من ثبات الترتيب بين جميع البروتينات المرتبطة بها
                   </span>
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="text-primary mt-1">→</span>
                   <span className="leading-relaxed">
-                    تقييم التأثيرات البيئية طويلة المدى للمركبات المقترحة قبل الإنتاج التجاري
+                    تقييم التأثيرات البيئية طويلة المدى للمركبات المقترحة قبل أي قرار تطوير لاحق
                   </span>
                 </li>
               </ul>
@@ -295,10 +256,9 @@ export default function ReportsPage() {
             <div className="pt-4 border-t bg-muted/20 rounded-lg p-4">
               <h3 className="font-bold mb-2">الخلاصة</h3>
               <p className="leading-relaxed">
-                بناءً على التحليل الشامل، يُعتبر البروتين <strong>{selectedProtein.name}</strong> هدفاً ممتازاً
-                لتطوير مبيدات حشرية آمنة. المركبات المقترحة تُظهر فعالية عالية مع مستوى أمان جيد، مما يجعلها
-                مرشحة قوية للمراحل التالية من البحث والتطوير. يُنصح بمتابعة الدراسات التجريبية للتحقق من النتائج
-                التنبؤية.
+                بناءً على التحليل الشامل، يُعتبر البروتين <strong>{selectedProtein.name}</strong> الهدف الذهبي الحالي
+                ضمن بيانات الـ MVP لأن معادلته تجمع بين الانتقائية المرتفعة والتشابه البشري المنخفض والفعالية
+                المتوقعة. المركبات المقترحة توفر نقطة انطلاق منطقية للتقييم المعملي والبيئي.
               </p>
             </div>
           </CardContent>

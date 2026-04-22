@@ -4,37 +4,42 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from '@/components/ui/accordion'
+import { GoldenTargetCard } from '@/components/golden-target-card'
+import { InsectCard } from '@/components/insect-card'
 import { Navbar } from '@/components/navbar'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import { getAllCompounds, getAllInsects, getAllProteins, getCompoundsForProtein } from '@/data'
+import { getGoldenTarget, getProteinRankingDetails } from '@/lib/scoring'
+import { goldenTargetTheme } from '@/lib/golden-target-theme'
 import Link from 'next/link'
 
 const heroMetrics = [
-  { value: '12K+', label: 'بروتين تم تقييمه في سيناريوهات محاكاة' },
-  { value: '89%', label: 'دقة أولية في فرز الأهداف الانتقائية' },
-  { value: '4x', label: 'تسريع متوقع لدورة الاكتشاف المبكر' },
+  { value: '3', label: 'أنواع حشرية جاهزة للاستكشاف داخل المسار الجديد' },
+  { value: '6', label: 'بروتينات مفهرسة مع درجات انتقائية وفعالية' },
+  { value: '1', label: 'هدف ذهبي واضح لكل حشرة داخل رحلة العرض' },
 ]
 
 const workflowSteps = [
   {
     step: '01',
-    title: 'إدخال البيانات',
-    description: 'أدخل معرّف البروتين أو التسلسل مباشرة من قواعد بيانات NCBI أو UniProt مع تتبع المصدر.',
+    title: 'اختر الحشرة',
+    description: 'ابدأ من مكتبة الحشرات المستهدفة بدل القفز مباشرة إلى قائمة بروتينات عامة غير مرتبطة بسياق بحثي.',
   },
   {
     step: '02',
-    title: 'تحليل البروتينات',
-    description: 'يقارن محرك الذكاء الاصطناعي بين البروتينات الحشرية والبشرية ويقيس الفجوة الانتقائية.',
+    title: 'راجع بروتينات النوع',
+    description: 'تعرض كل حشرة مجموعة البروتينات الخاصة بها مع بيانات المصدر والتشابه البشري ومؤشرات الأمان.',
   },
   {
     step: '03',
-    title: 'اختيار الأهداف',
-    description: 'يتم ترتيب الأهداف الأعلى أماناً وفق التشابه البشري، الوظيفة الحيوية، وقابلية التثبيط.',
+    title: 'حدد الهدف الذهبي',
+    description: 'يتم إبراز أفضل بروتين بناءً على انخفاض التشابه البشري وارتفاع الانتقائية والفعالية المتوقعة.',
   },
   {
     step: '04',
-    title: 'اقتراح المركبات',
-    description: 'تحصل على قائمة مركبات مرشحة مع فعالية متوقعة ودرجات ارتباط أولية قابلة للمراجعة.',
+    title: 'انتقل إلى المركبات والتقرير',
+    description: 'من صفحة البروتين يمكنك مراجعة المركبات المرتبطة ثم فتح تقرير عرض جاهز داخل لوحة التحكم.',
   },
 ]
 
@@ -47,47 +52,47 @@ const impactMetrics = [
 
 const researchFlow = [
   {
-    title: 'التقاط البيانات',
-    description: 'ربط سريع مع المعرفات المرجعية والتسلسلات الحيوية مع الحفاظ على مصدر كل مدخلة.',
+    title: 'تحديد الحشرة ذات الأولوية',
+    description: 'يبدأ القرار من الآفة المستهدفة نفسها، ما يجعل العرض العلمي أكثر اتساقاً مع السؤال البحثي.',
   },
   {
-    title: 'مقارنة السلامة',
-    description: 'موازنة فورية بين التشابه البشري ودرجة الأمان لتحديد الإشارات عالية الأولوية.',
+    title: 'مفاضلة بروتينات النوع',
+    description: 'تعرض المنصة مقارنة مباشرة بين بروتينات الحشرة نفسها بدلاً من ترتيب منفصل ومنزوع السياق.',
   },
   {
-    title: 'الانتقال للمركبات',
-    description: 'توجيه النتائج مباشرة نحو المركبات المقترحة والتقرير النهائي لسهولة العرض والمراجعة.',
+    title: 'الهبوط إلى القرار التطبيقي',
+    description: 'بعد اختيار الهدف الذهبي تنتقل بسلاسة إلى المركبات والتقرير النهائي دون إعادة بناء القصة البحثية.',
   },
 ]
 
 const platformModules = [
   {
-    code: 'ANL-01',
-    title: 'محلل البروتين',
-    description: 'واجهة إدخال وتحليل سريعة تترجم التسلسلات إلى مؤشرات واضحة للسلامة والانتقائية.',
-    highlight: 'تحليل تفصيلي للوظيفة والبنية',
-    routeHint: '/dashboard',
+    code: 'INS-01',
+    title: 'مكتبة الحشرات',
+    description: 'بوابة الدخول الجديدة التي تجمع الأنواع المستهدفة مع وصفها، أولوياتها، وعدد البروتينات الآمنة فيها.',
+    highlight: 'ابدأ من /insects بدلاً من قائمة عامة',
+    routeHint: '/insects',
   },
   {
-    code: 'TGT-02',
-    title: 'مصفوفة الأهداف',
-    description: 'فرز بصري للأهداف اعتماداً على التشابه البشري ودرجات الأمان والتوصية.',
-    highlight: 'ترتيب مباشر للأهداف الموصى بها',
-    routeHint: '/dashboard/targets',
+    code: 'GLD-02',
+    title: 'بطاقة الهدف الذهبي',
+    description: 'لكل حشرة هدف رئيسي مميز مع تفسير واضح لدرجة الترتيب وعوامل التوصية المرتبطة به.',
+    highlight: 'ترتيب موحّد بين صفحات الحشرات ولوحة الأهداف',
+    routeHint: '/insects/[id]',
   },
   {
-    code: 'CMP-03',
-    title: 'اقتراح المركبات',
-    description: 'بطاقات مركبات جاهزة للمراجعة مع مؤشرات الفعالية والارتباط والتكلفة.',
-    highlight: 'محاكاة التحام واجهية للاختبار السريع',
-    routeHint: '/dashboard/compounds',
+    code: 'PRT-03',
+    title: 'ملف البروتين',
+    description: 'صفحة تفصيلية تعرض التسلسل بصيغة FASTA، مؤشرات الانتقائية، والبنية التجريبية القابلة للتوسعة.',
+    highlight: 'ربط مباشر بين الحشرة والبروتين والمركبات',
+    routeHint: '/proteins/[id]',
   },
   {
     code: 'REP-04',
-    title: 'تقارير القرار',
-    description: 'تلخيص النتائج في تقرير علمي نظيف يصلح للمناقشة الأكاديمية أو عرض المستثمرين.',
-    highlight: 'تصدير تجريبي إلى PDF و JSON',
-    routeHint: '/dashboard/reports',
+    title: 'لوحة المركبات والتقارير',
+    description: 'تحافظ لوحة التحكم الحالية على صفحات المركبات والتقارير وتقرأ الآن من نفس مصدر البيانات الموحّد.',
+    highlight: 'الدخول السريع عبر /dashboard و /dashboard/reports',
+    routeHint: '/dashboard',
   },
 ]
 
@@ -145,6 +150,18 @@ const faqs = [
 ]
 
 export default function HomePage() {
+  const insects = getAllInsects()
+  const proteins = getAllProteins()
+  const compounds = getAllCompounds()
+  const featuredInsects = insects.slice(0, 4)
+  const globalGoldenTarget = getProteinRankingDetails(getGoldenTarget(proteins))
+  const globalGoldenTargetCompounds = getCompoundsForProtein(globalGoldenTarget.id)
+  const liveHeroMetrics = [
+    { value: `${insects.length}`, label: 'أنواع حشرية جاهزة للاستكشاف داخل المسار الجديد' },
+    { value: `${proteins.length}`, label: 'بروتينات مفهرسة مع درجات انتقائية وفعالية' },
+    { value: `${compounds.length}`, label: 'مركبات مرتبطة تكمل دورة العرض من الحشرة إلى التقرير' },
+  ]
+
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
@@ -157,27 +174,27 @@ export default function HomePage() {
             <div>
               <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-4 py-2">
                 <div className="h-2 w-2 rounded-full bg-primary animate-pulse" />
-                <span className="text-sm font-medium text-primary">منصة بحثية عربية لتحديد الأهداف البيولوجية الانتقائية</span>
+                <span className="text-sm font-medium text-primary">منصة بحثية عربية بمسار حشري يبدأ من النوع وينتهي بالهدف الذهبي</span>
               </div>
 
               <h1 className="mb-6 text-5xl font-bold leading-tight text-balance md:text-6xl lg:text-7xl">
                 منصة Targetix AI
                 <span className="mt-3 block bg-linear-to-l from-primary via-chart-2 to-secondary bg-clip-text text-transparent">
-                  لاكتشاف أهداف بروتينية أكثر أماناً
+                  ابدأ من الحشرة ثم اكتشف الهدف الذهبي الأكثر أماناً
                 </span>
               </h1>
 
               <p className="mb-8 max-w-3xl text-xl leading-relaxed text-muted-foreground text-pretty md:text-2xl">
-                واجهة SaaS متقدمة تساعد الباحثين على مقارنة البروتينات الحشرية بالبشرية، ترتيب الأهداف الانتقائية،
-                واقتراح مركبات مثبطة قابلة للعرض والتقييم في دقائق.
+                واجهة SaaS متقدمة تساعد الباحثين على استكشاف الحشرات المستهدفة أولاً، ثم مقارنة بروتيناتها، تحديد
+                الهدف الذهبي لكل نوع، والانتقال إلى المركبات والتقارير في مسار واحد قابل للعرض خلال دقائق.
               </p>
 
               <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
                 <Button asChild size="lg" className="h-12 px-8 text-lg">
-                  <Link href="/dashboard">ابدأ التحليل</Link>
+                  <Link href="/insects">ابدأ الآن</Link>
                 </Button>
                 <Button asChild size="lg" variant="outline" className="h-12 px-8 text-lg">
-                  <Link href="/dashboard/targets">استكشف الأهداف</Link>
+                  <Link href="/dashboard">لوحة التحليل</Link>
                 </Button>
               </div>
 
@@ -190,7 +207,7 @@ export default function HomePage() {
               </Link>
 
               <div className="mt-10 grid gap-4 sm:grid-cols-3">
-                {heroMetrics.map((metric) => (
+                {liveHeroMetrics.map((metric) => (
                   <div
                     key={metric.label}
                     className="rounded-2xl border border-border/50 bg-card/60 p-4 backdrop-blur-sm"
@@ -216,11 +233,11 @@ export default function HomePage() {
                 </div>
 
                 <div className="grid gap-4 sm:grid-cols-2">
-                  {[
-                    { label: 'درجة الأمان', value: '94%', tone: 'text-success' },
-                    { label: 'التشابه البشري', value: '18%', tone: 'text-primary' },
-                    { label: 'أفضل هدف', value: 'AChE-2', tone: 'text-foreground' },
-                    { label: 'أفضل مركب', value: 'TX-447', tone: 'text-chart-2' },
+                    {[
+                    { label: 'درجة الأمان', value: `${globalGoldenTarget.safetyScore}%`, tone: 'text-success' },
+                    { label: 'التشابه البشري', value: `${globalGoldenTarget.humanSimilarity}%`, tone: 'text-primary' },
+                    { label: 'أفضل حشرة', value: globalGoldenTarget.insectName, tone: 'text-foreground' },
+                    { label: 'الهدف الذهبي', value: globalGoldenTarget.id, tone: goldenTargetTheme.value },
                   ].map((item) => (
                     <div key={item.label} className="rounded-2xl border border-border/50 bg-background/50 p-4">
                       <p className="mb-2 text-sm text-muted-foreground">{item.label}</p>
@@ -237,9 +254,9 @@ export default function HomePage() {
 
                   <div className="space-y-4">
                     {[
-                      { label: 'فهرسة التسلسلات', width: '92%' },
-                      { label: 'حساب الانتقائية', width: '84%' },
-                      { label: 'ترشيح المركبات', width: '76%' },
+                      { label: 'اختيار الحشرة', width: '96%' },
+                      { label: 'حساب الهدف الذهبي', width: '88%' },
+                      { label: 'ربط المركبات', width: '79%' },
                     ].map((item) => (
                       <div key={item.label}>
                         <div className="mb-2 flex items-center justify-between text-sm">
@@ -269,6 +286,35 @@ export default function HomePage() {
                 </div>
               </CardContent>
             </Card>
+          </div>
+        </div>
+      </section>
+
+      <section className="px-4 pb-16">
+        <div className="container mx-auto space-y-8">
+          <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+            <div>
+              <p className={`mb-2 text-sm font-medium ${goldenTargetTheme.text}`}>المشهد الكامل يبدأ من الحشرة</p>
+              <h2 className="text-4xl font-bold">أبرز الحشرات والهدف الذهبي العام</h2>
+              <p className="mt-3 max-w-3xl text-muted-foreground">
+                تم توسيع المكتبة لتشمل حشرات أكثر، مع إبراز أوضح للهدف الذهبي على مستوى المنصة وعلى مستوى كل حشرة.
+              </p>
+            </div>
+            <Button asChild variant="outline">
+              <Link href="/insects">افتح جميع الحشرات</Link>
+            </Button>
+          </div>
+
+          <GoldenTargetCard
+            protein={globalGoldenTarget}
+            compoundCount={globalGoldenTargetCompounds.length}
+            compoundHref={globalGoldenTargetCompounds[0] ? `/compounds/${globalGoldenTargetCompounds[0].id}` : '/dashboard/compounds'}
+          />
+
+          <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
+            {featuredInsects.map((insect) => (
+              <InsectCard key={insect.id} insect={insect} />
+            ))}
           </div>
         </div>
       </section>
@@ -328,8 +374,8 @@ export default function HomePage() {
             <p className="mb-3 text-sm font-medium uppercase tracking-[0.28em] text-secondary">Scientific Flow</p>
             <h2 className="mb-4 text-4xl font-bold md:text-5xl">عناصر إضافية تدعم رحلة الباحث من البداية للنهاية</h2>
             <p className="text-xl leading-relaxed text-muted-foreground">
-              لم نكتف بواجهة هبوط تسويقية، بل أضفنا طبقات توضح سير البيانات، من أين تأتي، وكيف تتحول إلى قرار علمي
-              مفهوم وقابل للعرض.
+              الواجهة الآن تقود الباحث من مكتبة الحشرات إلى البروتينات ثم إلى المركبات والتقرير، مع الحفاظ على مصدر
+              البيانات وسبب التوصية في كل خطوة.
             </p>
           </div>
 
@@ -378,8 +424,8 @@ export default function HomePage() {
                   <p className="mb-3 text-sm font-medium text-primary">منهجية تقليل المخاطر</p>
                   <h3 className="mb-3 text-2xl font-bold">انتقائية أولاً</h3>
                   <p className="mb-5 leading-relaxed text-muted-foreground">
-                    يتم إبراز البروتينات التي تملك فجوة أوضح بين الحشرة والإنسان قبل الانتقال لاقتراح المركبات،
-                    ما يجعل العرض أكثر منطقية أمام لجان التقييم العلمية.
+                    يبدأ المسار من الحشرة نفسها ثم يهبط إلى البروتين الأعلى ملاءمة، ما يجعل حكاية القرار أكثر منطقية
+                    أمام لجان التقييم العلمية وأقرب إلى واقع سيناريوهات الفرز المبكر.
                   </p>
                   <div className="flex items-center justify-between rounded-xl border border-border/50 bg-background/45 px-4 py-3">
                     <span className="text-sm text-muted-foreground">درجة ثقة العرض</span>
@@ -493,14 +539,17 @@ export default function HomePage() {
           <Card className="border-primary/30 bg-linear-to-l from-primary/20 via-background to-secondary/20">
             <CardContent className="p-12 text-center">
               <p className="mb-3 text-sm font-medium uppercase tracking-[0.28em] text-secondary">Next Step</p>
-              <h2 className="text-4xl md:text-5xl font-bold mb-4">ابدأ من المركبات أو ارجع للتحليل عند الحاجة</h2>
+              <h2 className="text-4xl md:text-5xl font-bold mb-4">ابدأ من مكتبة الحشرات أو انتقل إلى لوحة التحليل</h2>
               <p className="text-xl text-muted-foreground mb-8 max-w-2xl mx-auto">
-                كل جزء من الرحلة صار له وجهة مختلفة وواضحة. ابدأ من النقطة التي تريد عرضها أو من المرحلة التي تريد
-                تطويرها لاحقاً.
+                المسار العام صار واضحاً: استكشاف حشرة، مراجعة الهدف الذهبي، ثم متابعة المركبات والتقارير. وإذا كنت
+                تحتاج العرض القديم، لا تزال لوحة التحليل متاحة بالكامل.
               </p>
               <div className="flex flex-col sm:flex-row gap-4 justify-center">
                 <Button asChild size="lg" className="h-12 px-8 text-lg">
-                  <Link href="/dashboard/compounds">راجع المركبات المقترحة</Link>
+                  <Link href="/insects">افتح مكتبة الحشرات</Link>
+                </Button>
+                <Button asChild size="lg" variant="outline" className="h-12 px-8 text-lg">
+                  <Link href="/dashboard">افتح لوحة التحليل</Link>
                 </Button>
               </div>
             </CardContent>

@@ -1,23 +1,44 @@
 'use client'
 
+import Link from 'next/link'
 import { DashboardNav } from '@/components/dashboard-nav'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { SafetyBadge } from '@/components/safety-badge'
+import { getAllProteins, getCompoundsForProtein, getProteinsByInsectId } from '@/data'
+import { getGoldenTarget, getProteinRankingDetails } from '@/lib/scoring'
+import { goldenTargetTheme } from '@/lib/golden-target-theme'
 import { useState } from 'react'
-import { mockProteins } from '@/lib/mock-data'
+
+const proteins = getAllProteins()
 
 export default function DashboardPage() {
   const [proteinId, setProteinId] = useState('')
   const [source, setSource] = useState<'ncbi' | 'uniprot'>('ncbi')
   const [analyzed, setAnalyzed] = useState(false)
-  const [currentProtein, setCurrentProtein] = useState(mockProteins[0])
+  const [currentProtein, setCurrentProtein] = useState(proteins[0])
+
+  const currentAnalysis = getProteinRankingDetails(currentProtein)
+  const insectGoldenTarget = getGoldenTarget(getProteinsByInsectId(currentProtein.insectId))
+  const isGoldenTarget = insectGoldenTarget.id === currentProtein.id
+  const leadCompound = getCompoundsForProtein(currentProtein.id)[0]
 
   const handleAnalyze = () => {
-    // Simulate analysis
-    const protein = mockProteins[Math.floor(Math.random() * mockProteins.length)]
+    const preferredSource = source === 'ncbi' ? 'NCBI' : 'UniProt'
+    const sourceProteins = proteins.filter((protein) => protein.source === preferredSource)
+    const normalizedQuery = proteinId.trim().toLowerCase()
+    const matchedProtein = normalizedQuery
+      ? proteins.find((protein) =>
+          [protein.id, protein.name, protein.nameEn, protein.sequence].some((value) =>
+            value.toLowerCase().includes(normalizedQuery)
+          )
+        )
+      : undefined
+    const randomProtein = sourceProteins[Math.floor(Math.random() * sourceProteins.length)] ?? proteins[0]
+    const protein = matchedProtein ?? randomProtein
+
     setCurrentProtein(protein)
     setAnalyzed(true)
   }
@@ -89,7 +110,10 @@ export default function DashboardPage() {
                     <CardTitle className="text-2xl mb-2">{currentProtein.name}</CardTitle>
                     <p className="text-muted-foreground">{currentProtein.nameEn}</p>
                   </div>
-                  <SafetyBadge status={currentProtein.status} />
+                  <div className="flex flex-wrap items-center gap-2">
+                    {isGoldenTarget && <SafetyBadge status="golden" />}
+                    <SafetyBadge status={currentProtein.status} />
+                  </div>
                 </div>
               </CardHeader>
               <CardContent className="space-y-6">
@@ -99,12 +123,16 @@ export default function DashboardPage() {
                     <p className="font-mono text-lg">{currentProtein.id}</p>
                   </div>
                   <div>
+                    <p className="text-sm text-muted-foreground mb-1">الحشرة الأم</p>
+                    <p className="font-semibold">{currentProtein.insectName}</p>
+                  </div>
+                  <div>
                     <p className="text-sm text-muted-foreground mb-1">المصدر</p>
                     <p className="font-semibold">{currentProtein.source}</p>
                   </div>
                   <div>
-                    <p className="text-sm text-muted-foreground mb-1">الكائن الحي</p>
-                    <p className="font-semibold">{currentProtein.organism}</p>
+                    <p className="text-sm text-muted-foreground mb-1">نوع البروتين</p>
+                    <p className="font-semibold">{currentProtein.proteinType}</p>
                   </div>
                   <div>
                     <p className="text-sm text-muted-foreground mb-1">البنية</p>
@@ -123,6 +151,24 @@ export default function DashboardPage() {
                 <div>
                   <p className="text-sm text-muted-foreground mb-2">الوظيفة</p>
                   <p className="leading-relaxed">{currentProtein.function}</p>
+                </div>
+
+                <div className={`rounded-2xl border p-4 ${isGoldenTarget ? goldenTargetTheme.panel : 'border-primary/20 bg-primary/5'}`}>
+                  <p className="text-sm text-muted-foreground mb-2">ملخص القرار</p>
+                  <p className="leading-relaxed text-sm">{currentAnalysis.recommendationReason}</p>
+                  <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+                    <Button asChild size="sm">
+                      <Link href={`/proteins/${currentProtein.id}`}>صفحة البروتين</Link>
+                    </Button>
+                    <Button asChild size="sm" variant="outline">
+                      <Link href={`/insects/${currentProtein.insectId}`}>صفحة الحشرة</Link>
+                    </Button>
+                    {leadCompound && (
+                      <Button asChild size="sm" variant="outline">
+                        <Link href={`/compounds/${leadCompound.id}`}>أفضل مركب مرتبط</Link>
+                      </Button>
+                    )}
+                  </div>
                 </div>
 
                 <div>
@@ -149,7 +195,7 @@ export default function DashboardPage() {
                       </div>
                       <div className="h-3 bg-muted rounded-full overflow-hidden">
                         <div
-                          className="h-full bg-gradient-to-l from-primary to-secondary transition-all duration-500"
+                          className="h-full bg-linear-to-l from-primary to-secondary transition-all duration-500"
                           style={{ width: `${currentProtein.humanSimilarity}%` }}
                         />
                       </div>
@@ -158,8 +204,8 @@ export default function DashboardPage() {
                     <div className="pt-4 border-t">
                       <p className="text-sm leading-relaxed">
                         {currentProtein.humanSimilarity < 50
-                          ? 'تشابه منخفض مع البروتينات البشرية - هدف محتمل آمن للاستهداف'
-                          : 'تشابه مرتفع مع البروتينات البشرية - قد يشكل خطراً على الإنسان'}
+                          ? 'تشابه منخفض مع البروتينات البشرية، ما يجعله مناسباً ضمن المسار الحشري الجديد.'
+                          : 'تشابه مرتفع نسبياً مع البروتينات البشرية، لذا يحتاج إلى حذر إضافي قبل اقتراحه كهدف ذهبي.'}
                       </p>
                     </div>
                   </div>
@@ -179,7 +225,7 @@ export default function DashboardPage() {
                       </div>
                       <div className="h-3 bg-muted rounded-full overflow-hidden">
                         <div
-                          className="h-full bg-gradient-to-l from-success to-secondary transition-all duration-500"
+                          className="h-full bg-linear-to-l from-success to-secondary transition-all duration-500"
                           style={{ width: `${currentProtein.safetyScore}%` }}
                         />
                       </div>
@@ -188,8 +234,8 @@ export default function DashboardPage() {
                     <div className="pt-4 border-t">
                       <p className="text-sm leading-relaxed">
                         {currentProtein.safetyScore >= 80
-                          ? 'هدف آمن جداً للاستخدام في تطوير المبيدات الحشرية'
-                          : 'يتطلب مزيداً من الدراسة لتقييم مستوى الأمان'}
+                          ? 'المؤشر يشير إلى صلاحية جيدة لهذا البروتين كمرشح آمن في رحلة الفرز الأولية.'
+                          : 'المؤشر لا يزال يحتاج إلى دراسة إضافية قبل اعتماده ضمن الأهداف الموصى بها.'}
                       </p>
                     </div>
                   </div>
@@ -207,8 +253,8 @@ export default function DashboardPage() {
                   {[
                     { label: 'التشابه', value: currentProtein.humanSimilarity, color: 'bg-chart-1' },
                     { label: 'الأمان', value: currentProtein.safetyScore, color: 'bg-chart-2' },
-                    { label: 'الانتقائية', value: 100 - currentProtein.humanSimilarity, color: 'bg-chart-3' },
-                    { label: 'التوصية', value: currentProtein.safetyScore > 80 ? 95 : 45, color: 'bg-chart-4' },
+                    { label: 'الانتقائية', value: currentProtein.selectivityScore, color: 'bg-chart-3' },
+                    { label: 'درجة الهدف', value: currentAnalysis.rankingScore, color: 'bg-chart-4' },
                   ].map((item, index) => (
                     <div key={index} className="text-center p-4 rounded-lg bg-card border border-border/50">
                       <div className="relative w-24 h-24 mx-auto mb-3">
